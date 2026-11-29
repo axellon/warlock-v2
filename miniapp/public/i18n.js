@@ -96,7 +96,7 @@
     ['Telegram: kirim pesan tiap reshape (OFF = diam; open, reposition, close tetap dikirim)', 'Telegram: message on every reshape (OFF = silent; open, reposition and close are still sent)'],
     ['Shape saat open (MIXED = split di bawah)', 'Shape at open (MIXED = split below)'],
     ['Quote / aset modal: USDC atau SOL (hanya posisi baru; saldo bebas dikonversi)', 'Quote / capital asset: USDC or SOL (new positions only; free balance is converted)'],
-    ['Jeda buka ulang pool setelah close (0 = off)', 'Cooldown before reopening a pool after close (0 = off)'], ['menit', 'min'],
+    ['Jeda buka ulang pool setelah close (0 = off)', 'Cooldown before reopening a pool after close (0 = off)'], ['Jeda cek ulang token yang ditolak karena pump 24 jam (0 = off)', 'Cooldown before re-checking a token rejected for 24h pump (0 = off)'], ['menit', 'min'],
     ['Pump maksimum token 24 jam', 'Max token pump 24h'], ['TVL maksimum (0 = nonaktif)', 'Max TVL (0 = disabled)'],
     ['Profit minimum OOR kanan (net aset modal posisi)', 'Min profit on right OOR (net, position capital asset)'], ['Maksimum reposition kanan per posisi', 'Max right repositions per position'],
     ['Bin token di atas active saat entry (0 = quote only)', 'Token bins above active at entry (0 = quote only)'],
