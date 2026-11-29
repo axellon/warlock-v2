@@ -25,6 +25,7 @@ const feeTurnover = require('./fee-turnover');   // skip small overheated pools 
 const jup = require('./jupiter-config');   // optional JUPITER_API_KEY -> api.jup.ag (own rate limit); keyless -> lite-api (shared, many 429)
 const rugSticky = require('./rug-sticky');   // a token flagged rugged/danger/high score stays blocked even if RugCheck later answers clean
 const screenReasons = require('./screen-reasons');
+const pumpCooldown = require('./pump-cooldown').createPumpCooldown();
 const tvlDrop = require('./tvl-drop');
 const entryReasons = require('./entry-reasons');
 const screenSource = require('./pool-screen-source');
@@ -475,6 +476,7 @@ async function performScan(policy,opts={}) {
     const tag = `${p.name} ${p.address.slice(0, 6)} ft${policy.FT_WINDOW}=${(feeTvl(p) ?? 0).toFixed(2)}% tvl=$${p.tvl.toFixed(0)} age=${ageH.toFixed(1)}h bs=${p.pool_config.bin_step}`;
     if(policy.SL_BLACKLIST_ENABLED!==false&&slBlacklist.has(PAPER_DIR,p.token_x?.address)&&skipSoft(p,p.name,'SL blacklist'))continue;
     {const cooldown=entryPolicy.cooldownReason(recentHistory,p.address,policy.REOPEN_COOLDOWN_MIN);if(cooldown&&skipSoft(p,tag,cooldown))continue;}
+    {const pcMin=Number(policy.PUMP_COOLDOWN_MIN)||0;if(pcMin>0&&fOn('PUMP24H_FILTER_ENABLED')){const left=pumpCooldown.remainingMin(p.address,Date.now());if(left!=null&&skipSoft(p,tag,'Pump cooldown: tunggu '+left+' menit'))continue;}}
     if (ff.tvlDrop) { const ev = tvlDrop.evaluatePool(p, recentEntries, policy.TVL_DROP_MAX_PCT ?? 45); if (!ev.ok && skipSoft(p, tag, ev.why)) continue; }
     if (ff.oldDump && policy.OLD_TOKEN_MODE === 'BLOCK_ALL') { const ot = antirug.evaluateOldToken(Number(p.created_at) > 0 ? ageH : null, policy.OLD_DUMP_MIN_AGE_H ?? 400); if (!ot.ok && skipSoft(p, tag, ot.why)) continue; }
     {p.entryCostEstimate=await screenEntryCost(p,policy);const why=entryCost.rejection(p.entryCostEstimate,policy.MAX_NONREFUND_SOL??.05);if(why&&skipSoft(p,tag,why))continue;}
@@ -499,7 +501,7 @@ async function performScan(policy,opts={}) {
     try { pu24 = await pump24h(p.address); } catch (e) { skip(tag, `ohlcv24 error ${e.message}`); await sleep(800); continue; }
     D(p).pu24 = pu24;
     const pump24 = antirug.evaluatePump24h(pu24, policy.MAX_PUMP_24H);
-    if(!pump24.ok&&skipSoft(p,tag,pump24.why))continue;
+    if(!pump24.ok&&skipSoft(p,tag,pump24.why)){pumpCooldown.record(p.address,Date.now(),policy.PUMP_COOLDOWN_MIN);continue;}
     }
     if (ff.oldDump && policy.OLD_TOKEN_MODE !== 'BLOCK_ALL' && ageH > (policy.OLD_DUMP_MIN_AGE_H ?? 400)) {
       if (pu24 == null) { try { pu24 = await pump24h(p.address); } catch (e) { skip(tag, `token tua: ohlcv24 error ${e.message}`); await sleep(800); continue; } D(p).pu24 = pu24; }
@@ -1113,7 +1115,7 @@ function applyPaperSettings({ logAlways = false } = {}) {
   CFG.MIN_FT = values.MIN_FT;
   CFG.MIN_LIQ_USD = values.MIN_LIQ_USD;
   CFG.MIN_AGE_H = values.MIN_AGE_H;
-  for(const k of ['OOR_RIGHT_REPOSITION_MIN_PNL_PCT','FEE_TURNOVER_MAX_PCT','FEE_TURNOVER_TVL_BELOW_USD','RUGCHECK_STICKY_DAYS','OOR_RIGHT_MIN_BINS','NOTIFY_RESHAPE','MAX_POSITIONS','CAPITAL_ASSET','REOPEN_COOLDOWN_MIN','MAX_PUMP24H_PCT','MAX_LIQ_USD','MAX_NONREFUND_SOL','MIN_BIN_STEP','MAX_BIN_STEP','POSITION_USDC','POSITION_SOL_OPEN','UPPER_BUFFER_BINS','OOR_RIGHT_CONFIRM_POLLS','OOR_RIGHT_MIN_PROFIT_PCT','OOR_RIGHT_MAX_REPOSITIONS'])CFG[k]=values[k];
+  for(const k of ['OOR_RIGHT_REPOSITION_MIN_PNL_PCT','FEE_TURNOVER_MAX_PCT','FEE_TURNOVER_TVL_BELOW_USD','RUGCHECK_STICKY_DAYS','OOR_RIGHT_MIN_BINS','NOTIFY_RESHAPE','MAX_POSITIONS','CAPITAL_ASSET','REOPEN_COOLDOWN_MIN','PUMP_COOLDOWN_MIN','MAX_PUMP24H_PCT','MAX_LIQ_USD','MAX_NONREFUND_SOL','MIN_BIN_STEP','MAX_BIN_STEP','POSITION_USDC','POSITION_SOL_OPEN','UPPER_BUFFER_BINS','OOR_RIGHT_CONFIRM_POLLS','OOR_RIGHT_MIN_PROFIT_PCT','OOR_RIGHT_MAX_REPOSITIONS'])CFG[k]=values[k];
   CFG.TP = values.TP;
   for(const k of ['TP_USD_PCT','OOR_RIGHT_CLOSE','TRAIL_ENABLED','TRAIL_ARM_PCT','TRAIL_DROP_PCT','OOR_MAX_MIN','EMERGENCY_TP_ENABLED','EMERGENCY_TP_TRIGGER_RANGE_PCT','EMERGENCY_TP_PCT','EMERGENCY_SLPLUS_ENABLED','EMERGENCY_SLPLUS_ARM_PCT','EMERGENCY_SLPLUS_LOCK_PCT','EMERGENCY_SLPLUS_CONFIRM_POLLS','EMERGENCY_SLPLUS_FLOOR_PCT','EMERGENCY_SLPLUS_FLOOR_POLLS','SL_BLACKLIST_ENABLED','STALE_CLOSE_ENABLED','STALE_EXIT_MODE','STALE_EXIT_PCT']) CFG[k]=values[k];
   CFG.EMERGENCY_DROP = values.EMERGENCY_DROP;
