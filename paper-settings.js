@@ -18,6 +18,8 @@ const DEFAULTS = Object.freeze({
   MAX_POSITIONS: 10,
   CAPITAL_ASSET:'USDC',
   REOPEN_COOLDOWN_MIN:30,
+  PUMP_COOLDOWN_MIN:0,
+  
   MAX_PUMP24H_PCT:200,
   MAX_LIQ_USD: 100000,
   MAX_NONREFUND_SOL: 0.05,
@@ -102,6 +104,7 @@ const FIELDS = Object.freeze({
   RESHAPE_SHAPE:{type:'enum',options:['BIDASK', 'SPOT'],default:'BIDASK',label:'Shape token setelah reshape',unit:'',displayScale:1},
   CAPITAL_ASSET:{type:'enum',options:['USDC','SOL'],default:'USDC',label:'Quote / aset modal: USDC atau SOL (hanya posisi baru; saldo bebas dikonversi)',unit:'',displayScale:1},
   REOPEN_COOLDOWN_MIN:{type:'number',min:0,max:10080,default:30,label:'Jeda buka ulang pool setelah close (0 = off)',unit:'menit',displayScale:1},
+  PUMP_COOLDOWN_MIN:{type:'number',min:0,max:10080,default:0,label:'Jeda cek ulang token yang ditolak karena pump 24 jam (0 = off)',unit:'menit',displayScale:1},
   MAX_PUMP24H_PCT:{type:'number',min:0,max:100000,default:200,label:'Pump maksimum token 24 jam',unit:'%',displayScale:1},
   MAX_LIQ_USD:{type:'number',min:0,max:10000000,default:100000,label:'TVL maksimum (0 = nonaktif)',unit:'USD',displayScale:1},
   MAX_NONREFUND_SOL:{type:'number',min:0,max:10,default:.05,label:'Maks biaya non-refundable open (0 = nonaktif)',unit:'SOL',displayScale:1},
